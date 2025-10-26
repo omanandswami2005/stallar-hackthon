@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "c:\\Users\\omana\\Downloads\\stellar-web3\\logs\\.50cd537027c574f9eadac99a98d1fd955f43617f-audit.json",
+    "files": [
+        {
+            "date": 1761453323759,
+            "name": "c:\\Users\\omana\\Downloads\\stellar-web3\\logs\\mcp-puppeteer-2025-10-26.log",
+            "hash": "b28ca1e833d20229e91695e0c8b9b9435f1573b2910049420784593a6f23720b"
+        }
+    ],
+    "hashType": "sha256"
+}

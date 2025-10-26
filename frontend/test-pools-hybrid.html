@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hybrid Pools Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: #f5f5f5;
+      }
+      .container {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      .pool-card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 15px 0;
+        background: #f9f9f9;
+      }
+      .button {
+        background: #3b82f6;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        margin: 5px;
+      }
+      .button:hover {
+        background: #2563eb;
+      }
+      .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 4px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+      .progress-fill {
+        height: 100%;
+        background: #3b82f6;
+        transition: width 0.3s ease;
+      }
+      .success {
+        background: #d1fae5;
+        border: 1px solid #10b981;
+        color: #065f46;
+        padding: 10px;
+        border-radius: 6px;
+        margin: 10px 0;
+      }
+      .error {
+        background: #fee2e2;
+        border: 1px solid #ef4444;
+        color: #991b1b;
+        padding: 10px;
+        border-radius: 6px;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🏊‍♂️ Hybrid Pools System Test</h1>
+      <p>Testing static + database pool integration</p>
+
+      <div>
+        <button class="button" onclick="loadPools()">Load All Pools</button>
+        <button class="button" onclick="testContribution()">
+          Test Contribution
+        </button>
+        <button class="button" onclick="testApplication()">
+          Test Application
+        </button>
+        <button class="button" onclick="viewMyContributions()">
+          My Contributions
+        </button>
+      </div>
+
+      <div id="results"></div>
+      <div id="pools-container"></div>
+    </div>
+
+    <script>
+      // Simulate the hybrid pool service
+      const poolService = {
+        staticPool: {
+          id: "demo-cs-scholarship",
+          title: "Computer Science Scholarship Pool",
+          description:
+            "Supporting the next generation of software developers and computer scientists.",
+          category: "technology",
+          total_amount: 1000,
+          available_amount: 650,
+          current_balance: 350,
+          target_amount: 1000,
+          is_active: true,
+          contributor_count: 5,
+          application_count: 12,
+          funded_students: 3,
+        },
+
+        async getPools() {
+          const pools = [this.staticPool];
+
+          // Try to fetch from "database" (simulate)
+          try {
+            // This would be a real API call
+            console.log("Attempting to fetch database pools...");
+            // Simulate some database pools
+            const dbPools = [
+              {
+                id: "engineering-scholarship",
+                title: "Engineering Excellence Fund",
+                description: "Supporting engineering students",
+                category: "engineering",
+                current_balance: 200,
+                target_amount: 500,
+                is_active: true,
+                contributor_count: 3,
+              },
+            ];
+            pools.push(...dbPools);
+          } catch (error) {
+            console.log("Database not available, using static pool only");
+          }
+
+          return { success: true, data: pools };
+        },
+
+        async contributeToPool(poolId, amount) {
+          if (poolId === this.staticPool.id) {
+            this.staticPool.current_balance += amount;
+            this.staticPool.available_amount -= amount;
+            this.staticPool.contributor_count += 1;
+
+            // Store in localStorage
+            const contributions = JSON.parse(
+              localStorage.getItem("myContributions") || "[]"
+            );
+            contributions.push({
+              id: Date.now(),
+              poolId,
+              amount,
+              date: new Date().toISOString(),
+              poolTitle: this.staticPool.title,
+            });
+            localStorage.setItem(
+              "myContributions",
+              JSON.stringify(contributions)
+            );
+
+            return {
+              success: true,
+              data: {
+                message: `Successfully contributed ${amount} USDC to ${this.staticPool.title}`,
+                newBalance: this.staticPool.current_balance,
+              },
+            };
+          }
+
+          return { success: false, error: "Pool not found" };
+        },
+
+        async applyToPool(poolId, applicationData) {
+          if (poolId === this.staticPool.id) {
+            const applications = JSON.parse(
+              localStorage.getItem("poolApplications") || "[]"
+            );
+            applications.push({
+              id: Date.now(),
+              poolId,
+              ...applicationData,
+              status: "pending",
+              appliedAt: new Date().toISOString(),
+            });
+            localStorage.setItem(
+              "poolApplications",
+              JSON.stringify(applications)
+            );
+
+            this.staticPool.application_count += 1;
+
+            return {
+              success: true,
+              data: {
+                message: "Application submitted successfully!",
+              },
+            };
+          }
+
+          return { success: false, error: "Pool not found" };
+        },
+      };
+
+      function showResult(message, type = "success") {
+        const resultsDiv = document.getElementById("results");
+        resultsDiv.innerHTML = `<div class="${type}">${message}</div>`;
+      }
+
+      function getProgress(pool) {
+        if (!pool.target_amount) return 0;
+        return Math.min((pool.current_balance / pool.target_amount) * 100, 100);
+      }
+
+      function renderPools(pools) {
+        const container = document.getElementById("pools-container");
+        container.innerHTML = "<h2>Available Pools</h2>";
+
+        pools.forEach((pool) => {
+          const progress = getProgress(pool);
+          const poolCard = document.createElement("div");
+          poolCard.className = "pool-card";
+          poolCard.innerHTML = `
+                    <h3>${pool.title}</h3>
+                    <p>${pool.description}</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${progress}%"></div>
+                    </div>
+                    <p><strong>Progress:</strong> ${progress.toFixed(1)}% (${
+            pool.current_balance
+          }/${pool.target_amount} USDC)</p>
+                    <p><strong>Category:</strong> ${pool.category}</p>
+                    <p><strong>Contributors:</strong> ${
+                      pool.contributor_count || 0
+                    }</p>
+                    <p><strong>Applications:</strong> ${
+                      pool.application_count || 0
+                    }</p>
+                    <button class="button" onclick="contribute('${
+                      pool.id
+                    }')">Contribute</button>
+                    <button class="button" onclick="apply('${
+                      pool.id
+                    }')">Apply</button>
+                `;
+          container.appendChild(poolCard);
+        });
+      }
+
+      async function loadPools() {
+        try {
+          showResult("Loading pools...", "success");
+          const result = await poolService.getPools();
+
+          if (result.success) {
+            renderPools(result.data);
+            showResult(
+              `Loaded ${result.data.length} pools successfully!`,
+              "success"
+            );
+          } else {
+            showResult(`Failed to load pools: ${result.error}`, "error");
+          }
+        } catch (error) {
+          showResult(`Error: ${error.message}`, "error");
+        }
+      }
+
+      async function contribute(poolId) {
+        const amount = prompt("Enter contribution amount (USDC):");
+        if (amount && !isNaN(amount) && parseFloat(amount) > 0) {
+          try {
+            const result = await poolService.contributeToPool(
+              poolId,
+              parseFloat(amount)
+            );
+            if (result.success) {
+              showResult(result.data.message, "success");
+              loadPools(); // Refresh
+            } else {
+              showResult(`Contribution failed: ${result.error}`, "error");
+            }
+          } catch (error) {
+            showResult(`Error: ${error.message}`, "error");
+          }
+        }
+      }
+
+      async function apply(poolId) {
+        const essay = prompt(
+          "Write a brief essay about why you deserve this scholarship:"
+        );
+        if (essay && essay.trim()) {
+          try {
+            const result = await poolService.applyToPool(poolId, {
+              essay: essay.trim(),
+              gpa: 3.5,
+              major: "Computer Science",
+            });
+            if (result.success) {
+              showResult(result.data.message, "success");
+              loadPools(); // Refresh
+            } else {
+              showResult(`Application failed: ${result.error}`, "error");
+            }
+          } catch (error) {
+            showResult(`Error: ${error.message}`, "error");
+          }
+        }
+      }
+
+      async function testContribution() {
+        await contribute("demo-cs-scholarship");
+      }
+
+      async function testApplication() {
+        await apply("demo-cs-scholarship");
+      }
+
+      function viewMyContributions() {
+        const contributions = JSON.parse(
+          localStorage.getItem("myContributions") || "[]"
+        );
+        const applications = JSON.parse(
+          localStorage.getItem("poolApplications") || "[]"
+        );
+
+        let message = `My Contributions (${contributions.length}):\n`;
+        contributions.forEach((c) => {
+          message += `- ${c.amount} USDC to ${c.poolTitle} on ${new Date(
+            c.date
+          ).toLocaleDateString()}\n`;
+        });
+
+        message += `\nMy Applications (${applications.length}):\n`;
+        applications.forEach((a) => {
+          message += `- Applied to pool ${a.poolId} on ${new Date(
+            a.appliedAt
+          ).toLocaleDateString()} (${a.status})\n`;
+        });
+
+        alert(message);
+      }
+
+      // Auto-load pools on page load
+      window.addEventListener("load", loadPools);
+    </script>
+  </body>
+</html>
